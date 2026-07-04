@@ -7,7 +7,17 @@ import { printProvider } from '../../common/adapters/print';
 import { nextInvoiceNumber } from './billing.helpers';
 import { awardPoints, redeemPointsForAmount } from '../loyalty/loyalty.service';
 import { redeemGiftCardForAmount } from '../gift-cards/gift-cards.service';
+import { postJournalEntry } from '../accounting/accounting.service';
 import type { CreatePaymentInput, RequestQrPaymentInput } from '@pos/shared';
+
+const PAYMENT_METHOD_ACCOUNTS: Record<string, string> = {
+  CASH: '1000-CASH',
+  CARD: '1010-CARD-CLEARING',
+  UPI: '1020-UPI-CLEARING',
+  WALLET: '1030-WALLET-CLEARING',
+  GIFT_CARD: '2100-GIFT-CARD-LIABILITY',
+  LOYALTY_POINTS: '2200-LOYALTY-POINTS-LIABILITY',
+};
 
 const invoiceInclude = {
   taxLines: true,
@@ -132,6 +142,19 @@ async function finalizeIfFullyPaid(invoiceId: string) {
       await awardPoints(tx, order.customerId, order.id, invoice.grandTotal);
     }
   });
+
+  const lines: { accountCode: string; debit: number; credit: number }[] = [
+    { accountCode: '4000-SALES-REVENUE', debit: 0, credit: invoice.subtotal.sub(invoice.discountTotal).toNumber() },
+    { accountCode: '2300-TAX-PAYABLE', debit: 0, credit: order.taxTotal.toNumber() },
+  ];
+  if (!invoice.roundOff.equals(0)) {
+    if (invoice.roundOff.greaterThan(0)) lines.push({ accountCode: '4900-ROUNDING', debit: 0, credit: invoice.roundOff.toNumber() });
+    else lines.push({ accountCode: '4900-ROUNDING', debit: invoice.roundOff.abs().toNumber(), credit: 0 });
+  }
+  for (const payment of invoice.payments.filter((p) => p.status === 'SUCCESS')) {
+    lines.push({ accountCode: PAYMENT_METHOD_ACCOUNTS[payment.method] ?? '1000-CASH', debit: payment.amount.toNumber(), credit: 0 });
+  }
+  await postJournalEntry(order.branchId, 'INVOICE', invoice.id, `Sale — invoice ${invoice.invoiceNumber}`, lines);
 
   const receiptOrder = await prisma.order.findUniqueOrThrow({
     where: { id: order.id },

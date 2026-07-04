@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../common/prisma';
 import { AppError } from '../../common/errors/AppError';
+import { postJournalEntry } from '../accounting/accounting.service';
 import type { CreatePurchaseOrderInput } from '@pos/shared';
 
 const purchaseOrderInclude = {
@@ -67,6 +68,12 @@ export async function receivePurchaseOrder(id: string, userId: string) {
     }
     await tx.purchaseOrder.update({ where: { id }, data: { status: 'RECEIVED', receivedAt: new Date() } });
   });
+
+  const totalCost = po.items.reduce((sum, item) => sum.add(item.quantity.mul(item.unitCost)), new Prisma.Decimal(0));
+  await postJournalEntry(po.branchId, 'PURCHASE_ORDER', po.id, `Purchase order received from supplier`, [
+    { accountCode: '1200-INVENTORY', debit: totalCost.toNumber(), credit: 0 },
+    { accountCode: '2000-ACCOUNTS-PAYABLE', debit: 0, credit: totalCost.toNumber() },
+  ]);
 
   return getPurchaseOrder(id);
 }

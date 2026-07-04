@@ -34,6 +34,8 @@ model Branch {
   stockTransfersTo   StockTransfer[]   @relation("StockTransferTo")
   quotations         Quotation[]
   attendanceRecords  Attendance[]
+  expenses           Expense[]
+  journalEntries     JournalEntry[]
 }
 
 enum ActorType {
@@ -124,6 +126,8 @@ model User {
   returnsApproved        Return[]             @relation("ReturnApprovedBy")
   exchangesCreated       Exchange[]           @relation("ExchangeCreatedBy")
   attendanceRecords      Attendance[]
+  expensesCreated        Expense[]            @relation("ExpenseCreatedBy")
+  expensesApproved       Expense[]            @relation("ExpenseApprovedBy")
 }
 
 model RefreshToken {
@@ -537,6 +541,8 @@ model CashMovement {
 
   shift     Shift @relation(fields: [shiftId], references: [id])
   createdBy User  @relation("CashMovementCreatedBy", fields: [createdByUserId], references: [id])
+
+  expense Expense?
 
   @@index([shiftId])
 }
@@ -1265,4 +1271,73 @@ model Attendance {
 
   @@index([userId, clockInAt])
   @@index([branchId, clockInAt])
+}
+
+// =========================================================================
+// A13. Back-office finance — Expenses & Accounting
+// =========================================================================
+
+model ExpenseCategory {
+  id       String  @id @default(uuid())
+  name     String  @unique
+  isActive Boolean @default(true)
+
+  expenses Expense[]
+}
+
+enum ExpenseStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Expense {
+  id               String        @id @default(uuid())
+  branchId         String
+  categoryId       String
+  amount           Decimal       @db.Decimal(10, 2)
+  vendor           String?
+  description      String?
+  status           ExpenseStatus @default(PENDING)
+  cashMovementId   String?       @unique
+  createdByUserId  String
+  approvedByUserId String?
+  createdAt        DateTime      @default(now())
+
+  branch       Branch          @relation(fields: [branchId], references: [id])
+  category     ExpenseCategory @relation(fields: [categoryId], references: [id])
+  cashMovement CashMovement?   @relation(fields: [cashMovementId], references: [id])
+  createdBy    User            @relation("ExpenseCreatedBy", fields: [createdByUserId], references: [id])
+  approvedBy   User?           @relation("ExpenseApprovedBy", fields: [approvedByUserId], references: [id])
+
+  @@index([branchId, status])
+}
+
+model JournalEntry {
+  id            String   @id @default(uuid())
+  branchId      String
+  entryDate     DateTime @default(now())
+  referenceType String
+  referenceId   String
+  description   String
+  createdAt     DateTime @default(now())
+
+  branch Branch        @relation(fields: [branchId], references: [id])
+  lines  JournalLine[]
+
+  @@index([branchId, entryDate])
+  @@index([referenceType, referenceId])
+}
+
+model JournalLine {
+  id             String  @id @default(uuid())
+  journalEntryId String
+  accountCode    String
+  debit          Decimal @default(0) @db.Decimal(12, 2)
+  credit         Decimal @default(0) @db.Decimal(12, 2)
+
+  journalEntry JournalEntry @relation(fields: [journalEntryId], references: [id], onDelete: Cascade)
+
+  @@index([journalEntryId])
+  @@index([accountCode])
 }

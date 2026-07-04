@@ -79,5 +79,6 @@ export const Permission = {
   KDS_ACCESS: 'kds.access',
   REPORTS_VIEW: 'reports.view',
   CAMPAIGN_MANAGE: 'campaign.manage',
+  EXPENSE_MANAGE: 'expense.manage',
 } as const;
 export type Permission = (typeof Permission)[keyof typeof Permission];

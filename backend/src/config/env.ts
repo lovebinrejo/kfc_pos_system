@@ -16,6 +16,7 @@ const envSchema = z.object({
   SMS_PROVIDER: z.enum(['mock', 'twilio', 'msg91']).default('mock'),
   SOCIAL_PROVIDER: z.enum(['mock', 'meta', 'linkedin']).default('mock'),
   PRINT_PROVIDER: z.enum(['mock', 'escpos']).default('mock'),
+  ACCOUNTING_PROVIDER: z.enum(['mock', 'tally', 'quickbooks']).default('mock'),
 
   CORS_ORIGIN: z.string().default('http://localhost:3000'),
 });
