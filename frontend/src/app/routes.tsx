@@ -31,6 +31,9 @@ import AttendancePage from '@/staff/pages/AttendancePage';
 import ExpensesPage from '@/staff/pages/ExpensesPage';
 import AccountingLedgerPage from '@/staff/pages/AccountingLedgerPage';
 import BranchesPage from '@/staff/pages/BranchesPage';
+import ReportsPage from '@/staff/pages/ReportsPage';
+import FeedbackPage from '@/staff/pages/FeedbackPage';
+import AuditLogPage from '@/staff/pages/AuditLogPage';
 import CustomerLoginPage from '@/customer/pages/CustomerLoginPage';
 import MenuPage from '@/customer/pages/MenuPage';
 import LoyaltyPage from '@/customer/pages/LoyaltyPage';
@@ -347,6 +350,42 @@ export function AppRoutes() {
             <StaffShell>
               <RequirePermission permission={Permission.BRANCH_MANAGE}>
                 <BranchesPage />
+              </RequirePermission>
+            </StaffShell>
+          </RequireStaffAuth>
+        }
+      />
+      <Route
+        path="/staff/reports"
+        element={
+          <RequireStaffAuth>
+            <StaffShell>
+              <RequirePermission permission={Permission.REPORTS_VIEW}>
+                <ReportsPage />
+              </RequirePermission>
+            </StaffShell>
+          </RequireStaffAuth>
+        }
+      />
+      <Route
+        path="/staff/feedback"
+        element={
+          <RequireStaffAuth>
+            <StaffShell>
+              <RequirePermission permission={Permission.REPORTS_VIEW}>
+                <FeedbackPage />
+              </RequirePermission>
+            </StaffShell>
+          </RequireStaffAuth>
+        }
+      />
+      <Route
+        path="/staff/audit-log"
+        element={
+          <RequireStaffAuth>
+            <StaffShell>
+              <RequirePermission permission={Permission.REPORTS_VIEW}>
+                <AuditLogPage />
               </RequirePermission>
             </StaffShell>
           </RequireStaffAuth>

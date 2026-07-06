@@ -27,6 +27,9 @@ import {
   Receipt,
   BookOpenCheck,
   Building2,
+  BarChart3,
+  MessageSquareText,
+  ScrollText,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -60,6 +63,9 @@ const navItems = [
   { to: '/staff/expenses', label: 'Expenses', icon: Receipt },
   { to: '/staff/accounting-ledger', label: 'Accounting Ledger', icon: BookOpenCheck },
   { to: '/staff/branches', label: 'Branches', icon: Building2 },
+  { to: '/staff/reports', label: 'Reports', icon: BarChart3 },
+  { to: '/staff/feedback', label: 'Feedback', icon: MessageSquareText },
+  { to: '/staff/audit-log', label: 'Audit Log', icon: ScrollText },
   { to: '/staff/team', label: 'Team', icon: Users },
 ];
 

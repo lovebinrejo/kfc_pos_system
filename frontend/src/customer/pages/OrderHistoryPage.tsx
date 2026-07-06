@@ -1,5 +1,11 @@
-import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { Star } from 'lucide-react';
 import { customerApi } from '@/lib/customerApiClient';
+import { extractErrorMessage } from '@/lib/apiClient';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 interface OrderRow {
@@ -11,6 +17,67 @@ interface OrderRow {
   createdAt: string;
   items: { id: string; quantity: number; product: { name: string } }[];
   invoices: { invoiceNumber: string; grandTotal: string; status: string }[];
+}
+
+interface FeedbackRow {
+  id: string;
+  orderId: string;
+  rating: number;
+  comment: string | null;
+  response: string | null;
+}
+
+function FeedbackSection({ order }: { order: OrderRow }) {
+  const queryClient = useQueryClient();
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState('');
+
+  const { data: myFeedback } = useQuery({
+    queryKey: ['customer-feedback'],
+    queryFn: async () => (await customerApi.get<FeedbackRow[]>('/customer/feedback')).data,
+  });
+
+  const existing = myFeedback?.find((f) => f.orderId === order.id);
+
+  const submit = useMutation({
+    mutationFn: () => customerApi.post('/customer/feedback', { orderId: order.id, rating, comment: comment || undefined }),
+    onSuccess: () => {
+      toast.success('Thanks for your feedback!');
+      queryClient.invalidateQueries({ queryKey: ['customer-feedback'] });
+    },
+    onError: (err) => toast.error(extractErrorMessage(err, 'Could not submit feedback')),
+  });
+
+  if (order.status !== 'COMPLETED') return null;
+
+  if (existing) {
+    return (
+      <div className="mt-2 border-t border-border pt-2 text-sm">
+        <span className="inline-flex">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <Star key={n} className={`h-4 w-4 ${n <= existing.rating ? 'fill-yellow-400 text-yellow-400' : 'text-muted-foreground'}`} />
+          ))}
+        </span>
+        {existing.response && <p className="mt-1 text-muted-foreground">Response: {existing.response}</p>}
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-2 flex items-end gap-2 border-t border-border pt-2">
+      <span className="inline-flex">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button key={n} type="button" onClick={() => setRating(n)}>
+            <Star className={`h-4 w-4 ${n <= rating ? 'fill-yellow-400 text-yellow-400' : 'text-muted-foreground'}`} />
+          </button>
+        ))}
+      </span>
+      <Input placeholder="Leave a comment (optional)" value={comment} onChange={(e) => setComment(e.target.value)} className="h-8" />
+      <Button size="sm" disabled={submit.isPending} onClick={() => submit.mutate()}>
+        Submit
+      </Button>
+    </div>
+  );
 }
 
 export default function OrderHistoryPage() {
@@ -47,6 +114,7 @@ export default function OrderHistoryPage() {
                 ))}
               </ul>
               <p className="mt-1 font-semibold">${Number(order.grandTotal).toFixed(2)}</p>
+              <FeedbackSection order={order} />
             </div>
           ))
         )}

@@ -35,6 +35,9 @@ import { returnsRouter } from './modules/returns/returns.routes';
 import { attendanceRouter } from './modules/attendance/attendance.routes';
 import { expenseCategoriesRouter, expensesRouter } from './modules/expenses/expenses.routes';
 import { accountingRouter } from './modules/accounting/accounting.routes';
+import { reportsRouter } from './modules/reports/reports.routes';
+import { feedbackRouter, customerFeedbackRouter } from './modules/feedback/feedback.routes';
+import { auditLogsRouter } from './modules/audit-logs/audit-logs.routes';
 
 export const app = express();
 
@@ -69,6 +72,7 @@ app.use('/api/discounts', discountsRouter);
 app.use('/api/loyalty', loyaltyRouter);
 app.use('/api/gift-cards', giftCardsRouter);
 app.use('/api/customer/notifications', customerNotificationsRouter);
+app.use('/api/customer/feedback', customerFeedbackRouter);
 app.use('/api/customer', customerRouter);
 app.use('/api/notifications', notificationsRouter);
 app.use('/api/segments', segmentsRouter);
@@ -79,6 +83,9 @@ app.use('/api/attendance', attendanceRouter);
 app.use('/api/expense-categories', expenseCategoriesRouter);
 app.use('/api/expenses', expensesRouter);
 app.use('/api/accounting', accountingRouter);
+app.use('/api/reports', reportsRouter);
+app.use('/api/feedback', feedbackRouter);
+app.use('/api/audit-logs', auditLogsRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
