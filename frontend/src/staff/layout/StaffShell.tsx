@@ -24,6 +24,8 @@ import {
   FileText,
   Undo2,
   Clock,
+  Receipt,
+  BookOpenCheck,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -53,6 +55,8 @@ const navItems = [
   { to: '/staff/segments', label: 'Segments', icon: Contact },
   { to: '/staff/campaigns', label: 'Campaigns', icon: Megaphone },
   { to: '/staff/attendance', label: 'Attendance', icon: Clock },
+  { to: '/staff/expenses', label: 'Expenses', icon: Receipt },
+  { to: '/staff/accounting-ledger', label: 'Accounting Ledger', icon: BookOpenCheck },
   { to: '/staff/team', label: 'Team', icon: Users },
 ];
 

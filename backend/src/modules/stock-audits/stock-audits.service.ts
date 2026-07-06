@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../../common/prisma';
 import { AppError } from '../../common/errors/AppError';
 import { notifyLowStock } from '../ingredients/lowStock.helper';
+import { postJournalEntry } from '../accounting/accounting.service';
 import type { SubmitStockAuditCountsInput } from '@pos/shared';
 
 const auditInclude = {
@@ -93,6 +94,26 @@ export async function completeAudit(auditId: string, userId: string) {
   for (const ingredientId of updatedIngredientIds) {
     const ingredient = await prisma.ingredient.findUniqueOrThrow({ where: { id: ingredientId } });
     await notifyLowStock(ingredient);
+  }
+
+  const netVarianceValue = audit.items.reduce((sum, item) => {
+    if (item.varianceQuantity === null) return sum;
+    return sum.add(item.varianceQuantity.mul(item.ingredient.unitCost));
+  }, new Prisma.Decimal(0));
+
+  if (!netVarianceValue.isZero()) {
+    const magnitude = netVarianceValue.abs().toNumber();
+    const lines =
+      netVarianceValue.greaterThan(0)
+        ? [
+            { accountCode: '1200-INVENTORY', debit: magnitude, credit: 0 },
+            { accountCode: '5900-INVENTORY-ADJUSTMENT', debit: 0, credit: magnitude },
+          ]
+        : [
+            { accountCode: '5900-INVENTORY-ADJUSTMENT', debit: magnitude, credit: 0 },
+            { accountCode: '1200-INVENTORY', debit: 0, credit: magnitude },
+          ];
+    await postJournalEntry(audit.branchId, 'STOCK_AUDIT', audit.id, 'Stock audit variance adjustment', lines);
   }
 
   return getAudit(auditId);

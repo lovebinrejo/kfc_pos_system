@@ -28,6 +28,8 @@ import CampaignsPage from '@/staff/pages/CampaignsPage';
 import QuotationsPage from '@/staff/pages/QuotationsPage';
 import ReturnsPage from '@/staff/pages/ReturnsPage';
 import AttendancePage from '@/staff/pages/AttendancePage';
+import ExpensesPage from '@/staff/pages/ExpensesPage';
+import AccountingLedgerPage from '@/staff/pages/AccountingLedgerPage';
 import CustomerLoginPage from '@/customer/pages/CustomerLoginPage';
 import MenuPage from '@/customer/pages/MenuPage';
 import LoyaltyPage from '@/customer/pages/LoyaltyPage';
@@ -308,6 +310,31 @@ export function AppRoutes() {
           <RequireStaffAuth>
             <StaffShell>
               <AttendancePage />
+            </StaffShell>
+          </RequireStaffAuth>
+        }
+      />
+
+      <Route
+        path="/staff/expenses"
+        element={
+          <RequireStaffAuth>
+            <StaffShell>
+              <RequirePermission permission={Permission.EXPENSE_MANAGE}>
+                <ExpensesPage />
+              </RequirePermission>
+            </StaffShell>
+          </RequireStaffAuth>
+        }
+      />
+      <Route
+        path="/staff/accounting-ledger"
+        element={
+          <RequireStaffAuth>
+            <StaffShell>
+              <RequirePermission permission={Permission.REPORTS_VIEW}>
+                <AccountingLedgerPage />
+              </RequirePermission>
             </StaffShell>
           </RequireStaffAuth>
         }

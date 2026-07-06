@@ -3,9 +3,19 @@ import { prisma } from '../../common/prisma';
 import { AppError } from '../../common/errors/AppError';
 import { emitToBranch } from '../../sockets';
 import { notify } from '../notifications/notifications.service';
+import { postJournalEntry } from '../accounting/accounting.service';
 import type { CreateExchangeInput, CreateReturnInput } from '@pos/shared';
 
 type Tx = Prisma.TransactionClient;
+
+const REFUND_METHOD_ACCOUNTS: Record<string, string> = {
+  CASH: '1000-CASH',
+  CARD: '1010-CARD-CLEARING',
+  UPI: '1020-UPI-CLEARING',
+  WALLET: '1030-WALLET-CLEARING',
+  GIFT_CARD: '2100-GIFT-CARD-LIABILITY',
+  LOYALTY_POINTS: '2200-LOYALTY-POINTS-LIABILITY',
+};
 
 const returnInclude = {
   order: true,
@@ -179,6 +189,11 @@ export async function approveReturn(id: string, officerApproval?: { userId: stri
       relatedId: ret.id,
     });
   }
+
+  await postJournalEntry(ret.order.branchId, 'RETURN', ret.id, `Return refund for order ${ret.order.orderNumber}`, [
+    { accountCode: '4100-SALES-RETURNS', debit: totalRefund.toNumber(), credit: 0 },
+    { accountCode: REFUND_METHOD_ACCOUNTS[primaryPayment.method] ?? '1000-CASH', debit: 0, credit: totalRefund.toNumber() },
+  ]);
 
   emitToBranch(ret.order.branchId, 'return.updated', { returnId: id });
   return getReturn(id);

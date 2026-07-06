@@ -33,6 +33,8 @@ import { campaignsRouter } from './modules/campaigns/campaigns.routes';
 import { quotationsRouter } from './modules/quotations/quotations.routes';
 import { returnsRouter } from './modules/returns/returns.routes';
 import { attendanceRouter } from './modules/attendance/attendance.routes';
+import { expenseCategoriesRouter, expensesRouter } from './modules/expenses/expenses.routes';
+import { accountingRouter } from './modules/accounting/accounting.routes';
 
 export const app = express();
 
@@ -74,6 +76,9 @@ app.use('/api/campaigns', campaignsRouter);
 app.use('/api/quotations', quotationsRouter);
 app.use('/api/returns', returnsRouter);
 app.use('/api/attendance', attendanceRouter);
+app.use('/api/expense-categories', expenseCategoriesRouter);
+app.use('/api/expenses', expensesRouter);
+app.use('/api/accounting', accountingRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
