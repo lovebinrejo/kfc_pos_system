@@ -26,10 +26,12 @@ import {
   Clock,
   Receipt,
   BookOpenCheck,
+  Building2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { NotificationBell } from '@/components/NotificationBell';
+import { BranchSwitcher } from '@/components/BranchSwitcher';
 import { useAuthStore } from '@/stores/authStore';
 import { api } from '@/lib/apiClient';
 
@@ -57,6 +59,7 @@ const navItems = [
   { to: '/staff/attendance', label: 'Attendance', icon: Clock },
   { to: '/staff/expenses', label: 'Expenses', icon: Receipt },
   { to: '/staff/accounting-ledger', label: 'Accounting Ledger', icon: BookOpenCheck },
+  { to: '/staff/branches', label: 'Branches', icon: Building2 },
   { to: '/staff/team', label: 'Team', icon: Users },
 ];
 
@@ -110,7 +113,8 @@ export function StaffShell({ children }: { children: ReactNode }) {
         </div>
       </aside>
       <div className="flex flex-1 flex-col overflow-y-auto">
-        <header className="flex items-center justify-end border-b border-border bg-card px-8 py-3">
+        <header className="flex items-center justify-end gap-4 border-b border-border bg-card px-8 py-3">
+          <BranchSwitcher />
           <NotificationBell client={api} basePath="/notifications" queryKeyPrefix="staff-notifications" />
         </header>
         <main className="flex-1 p-8">{children}</main>

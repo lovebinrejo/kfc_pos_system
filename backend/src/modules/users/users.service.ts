@@ -71,3 +71,25 @@ export function listRoles() {
     orderBy: { name: 'asc' },
   });
 }
+
+export function listBranchAccess(userId: string) {
+  return prisma.userBranchAccess.findMany({ where: { userId }, include: { branch: true }, orderBy: { branch: { name: 'asc' } } });
+}
+
+export async function grantBranchAccess(userId: string, branchId: string) {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) throw AppError.notFound('User not found');
+  if (user.branchId === branchId) throw AppError.badRequest('This is already the user\'s home branch', 'ALREADY_HOME_BRANCH');
+
+  await prisma.userBranchAccess.upsert({
+    where: { userId_branchId: { userId, branchId } },
+    update: {},
+    create: { userId, branchId },
+  });
+  return listBranchAccess(userId);
+}
+
+export async function revokeBranchAccess(userId: string, branchId: string) {
+  await prisma.userBranchAccess.deleteMany({ where: { userId, branchId } });
+  return listBranchAccess(userId);
+}

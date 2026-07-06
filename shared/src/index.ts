@@ -17,3 +17,4 @@ export * from './schemas/marketing';
 export * from './schemas/quotations';
 export * from './schemas/returns';
 export * from './schemas/expenses';
+export * from './schemas/branches';

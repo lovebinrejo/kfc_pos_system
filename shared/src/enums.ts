@@ -80,5 +80,6 @@ export const Permission = {
   REPORTS_VIEW: 'reports.view',
   CAMPAIGN_MANAGE: 'campaign.manage',
   EXPENSE_MANAGE: 'expense.manage',
+  BRANCH_MANAGE: 'branch.manage',
 } as const;
 export type Permission = (typeof Permission)[keyof typeof Permission];

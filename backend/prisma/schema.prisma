@@ -36,6 +36,7 @@ model Branch {
   attendanceRecords  Attendance[]
   expenses           Expense[]
   journalEntries     JournalEntry[]
+  userAccess         UserBranchAccess[]
 }
 
 enum ActorType {
@@ -128,6 +129,19 @@ model User {
   attendanceRecords      Attendance[]
   expensesCreated        Expense[]            @relation("ExpenseCreatedBy")
   expensesApproved       Expense[]            @relation("ExpenseApprovedBy")
+  branchAccess           UserBranchAccess[]
+}
+
+model UserBranchAccess {
+  id        String   @id @default(uuid())
+  userId    String
+  branchId  String
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, branchId])
 }
 
 model RefreshToken {

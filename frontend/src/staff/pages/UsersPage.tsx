@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { createUserSchema, type CreateUserInput } from '@pos/shared';
+import { createUserSchema, Permission, type CreateUserInput } from '@pos/shared';
 import { api, extractErrorMessage } from '@/lib/apiClient';
 import { useAuthStore } from '@/stores/authStore';
 import { Button } from '@/components/ui/button';
@@ -26,10 +26,79 @@ interface RoleRow {
   name: string;
 }
 
+interface BranchOption {
+  id: string;
+  name: string;
+  code: string;
+  isActive: boolean;
+}
+
+interface BranchAccessRow {
+  branchId: string;
+  branch: { id: string; name: string };
+}
+
+function BranchAccessManager({ user, allBranches }: { user: UserRow; allBranches: BranchOption[] }) {
+  const queryClient = useQueryClient();
+
+  const { data: access, isLoading } = useQuery({
+    queryKey: ['users', user.id, 'branch-access'],
+    queryFn: async () => (await api.get<BranchAccessRow[]>(`/users/${user.id}/branch-access`)).data,
+  });
+
+  const grant = useMutation({
+    mutationFn: (branchId: string) => api.post(`/users/${user.id}/branch-access`, { branchId }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['users', user.id, 'branch-access'] }),
+    onError: (err) => toast.error(extractErrorMessage(err, 'Could not grant branch access')),
+  });
+
+  const revoke = useMutation({
+    mutationFn: (branchId: string) => api.delete(`/users/${user.id}/branch-access/${branchId}`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['users', user.id, 'branch-access'] }),
+    onError: (err) => toast.error(extractErrorMessage(err, 'Could not revoke branch access')),
+  });
+
+  if (isLoading) return <p className="text-sm text-muted-foreground">Loading branch access...</p>;
+
+  const grantedBranchIds = new Set(access?.map((a) => a.branchId));
+
+  return (
+    <div className="flex flex-wrap gap-3 rounded-md border border-border bg-muted/30 p-3">
+      {allBranches
+        .filter((b) => b.isActive && b.id !== user.branch.id)
+        .map((b) => {
+          const granted = grantedBranchIds.has(b.id);
+          return (
+            <label key={b.id} className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={granted}
+                onChange={() => (granted ? revoke.mutate(b.id) : grant.mutate(b.id))}
+                disabled={grant.isPending || revoke.isPending}
+              />
+              {b.name} ({b.code})
+            </label>
+          );
+        })}
+      {allBranches.filter((b) => b.isActive && b.id !== user.branch.id).length === 0 && (
+        <p className="text-sm text-muted-foreground">No other active branches to grant access to.</p>
+      )}
+    </div>
+  );
+}
+
 export default function UsersPage() {
   const [showForm, setShowForm] = useState(false);
+  const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
   const queryClient = useQueryClient();
   const branchId = useAuthStore((s) => s.user?.branchId);
+  const canManageBranches = useAuthStore((s) => s.hasPermission(Permission.BRANCH_MANAGE));
+
+  const { data: allBranches } = useQuery({
+    queryKey: ['branches', 'all'],
+    queryFn: async () => (await api.get<BranchOption[]>('/branches')).data,
+    enabled: canManageBranches,
+  });
 
   const { data: users, isLoading } = useQuery({
     queryKey: ['users'],
@@ -163,7 +232,8 @@ export default function UsersPage() {
                 </thead>
                 <tbody>
                   {users?.map((u) => (
-                    <tr key={u.id} className="border-b border-border last:border-0">
+                    <Fragment key={u.id}>
+                    <tr className="border-b border-border last:border-0">
                       <td className="py-2 pr-4">{u.name}</td>
                       <td className="py-2 pr-4">{u.employeeCode}</td>
                       <td className="py-2 pr-4">{u.email}</td>
@@ -182,16 +252,35 @@ export default function UsersPage() {
                       </td>
                       <td className="py-2 pr-4">{u.isActive ? 'Active' : 'Inactive'}</td>
                       <td className="py-2 pr-4">
-                        <Button
-                          size="sm"
-                          variant={u.isActive ? 'destructive' : 'outline'}
-                          onClick={() => updateUser.mutate({ id: u.id, isActive: !u.isActive })}
-                          disabled={updateUser.isPending}
-                        >
-                          {u.isActive ? 'Deactivate' : 'Activate'}
-                        </Button>
+                        <div className="flex gap-2">
+                          <Button
+                            size="sm"
+                            variant={u.isActive ? 'destructive' : 'outline'}
+                            onClick={() => updateUser.mutate({ id: u.id, isActive: !u.isActive })}
+                            disabled={updateUser.isPending}
+                          >
+                            {u.isActive ? 'Deactivate' : 'Activate'}
+                          </Button>
+                          {canManageBranches && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setExpandedUserId((v) => (v === u.id ? null : u.id))}
+                            >
+                              Branch access
+                            </Button>
+                          )}
+                        </div>
                       </td>
                     </tr>
+                    {expandedUserId === u.id && allBranches && (
+                      <tr>
+                        <td colSpan={6} className="py-2">
+                          <BranchAccessManager user={u} allBranches={allBranches} />
+                        </td>
+                      </tr>
+                    )}
+                    </Fragment>
                   ))}
                 </tbody>
               </table>

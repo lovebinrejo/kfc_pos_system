@@ -8,7 +8,7 @@ const ALL_PERMISSIONS = Object.values(Permission);
 
 const ROLE_PERMISSIONS: Record<string, string[]> = {
   [RoleName.ADMIN]: ALL_PERMISSIONS,
-  [RoleName.MANAGER]: ALL_PERMISSIONS.filter((p) => p !== Permission.USER_MANAGE),
+  [RoleName.MANAGER]: ALL_PERMISSIONS.filter((p) => p !== Permission.USER_MANAGE && p !== Permission.BRANCH_MANAGE),
   [RoleName.OFFICER]: [
     Permission.ORDER_VOID,
     Permission.DISCOUNT_APPROVE_OVERRIDE,

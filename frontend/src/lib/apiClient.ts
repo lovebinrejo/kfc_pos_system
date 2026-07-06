@@ -1,5 +1,6 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { useAuthStore } from '@/stores/authStore';
+import { useActiveBranchStore } from '@/stores/activeBranchStore';
 
 export const api = axios.create({
   baseURL: '/api',
@@ -14,6 +15,8 @@ const rawClient = axios.create({
 api.interceptors.request.use((config) => {
   const token = useAuthStore.getState().accessToken;
   if (token) config.headers.set('Authorization', `Bearer ${token}`);
+  const activeBranchId = useActiveBranchStore.getState().activeBranchId;
+  if (activeBranchId) config.headers.set('X-Branch-Id', activeBranchId);
   return config;
 });
 

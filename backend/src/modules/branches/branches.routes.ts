@@ -1,16 +1,22 @@
 import { Router } from 'express';
-import { prisma } from '../../common/prisma';
-import { asyncHandler } from '../../common/middleware/error.middleware';
+import { createBranchSchema, updateBranchSchema, Permission } from '@pos/shared';
+import { validate } from '../../common/middleware/validate.middleware';
 import { requireStaffAuth } from '../../common/middleware/auth.middleware';
+import { requirePermission } from '../../common/middleware/rbac.middleware';
+import {
+  listBranchesHandler,
+  listMyBranchesHandler,
+  createBranchHandler,
+  updateBranchHandler,
+  getBranchSummaryHandler,
+} from './branches.controller';
 
 export const branchesRouter = Router();
 
-// Read-only lookup for now (full Branch CRUD + switcher UI lands in the multi-branch phase).
-branchesRouter.get(
-  '/',
-  requireStaffAuth,
-  asyncHandler(async (_req, res) => {
-    const branches = await prisma.branch.findMany({ where: { isActive: true }, orderBy: { name: 'asc' } });
-    res.json(branches);
-  }),
-);
+branchesRouter.use(requireStaffAuth);
+
+branchesRouter.get('/', listBranchesHandler);
+branchesRouter.get('/mine', listMyBranchesHandler);
+branchesRouter.get('/summary', requirePermission(Permission.BRANCH_MANAGE), getBranchSummaryHandler);
+branchesRouter.post('/', requirePermission(Permission.BRANCH_MANAGE), validate(createBranchSchema), createBranchHandler);
+branchesRouter.patch('/:id', requirePermission(Permission.BRANCH_MANAGE), validate(updateBranchSchema), updateBranchHandler);
