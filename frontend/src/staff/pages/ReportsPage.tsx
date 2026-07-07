@@ -1,10 +1,84 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Download } from 'lucide-react';
 import { api } from '@/lib/apiClient';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+
+function downloadCsv(filename: string, columns: string[], rows: (string | number)[][][]) {
+  const escape = (v: string | number) => {
+    const s = String(v);
+    return s.includes(',') || s.includes('"') || s.includes('\n') ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const lines = [columns.map(escape).join(','), ...rows.flat().map((row) => row.map(escape).join(','))];
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function getReportCsvData(reportKey: ReportKey, data: any): { columns: string[]; rows: (string | number)[][][] } | null {
+  switch (reportKey) {
+    case 'sales':
+      return {
+        columns: ['Date', 'Orders', 'Subtotal', 'Discount', 'Tax', 'Grand total'],
+        rows: [data.byDay.map((r: any) => [r.date, r.orders, r.subtotal, r.discountTotal, r.taxTotal, r.grandTotal])],
+      };
+    case 'tax':
+      return {
+        columns: ['Tax', 'Rate %', 'Taxable amount', 'Tax amount'],
+        rows: [data.byTax.map((r: any) => [r.taxName, r.ratePercent, r.taxableAmount, r.taxAmount])],
+      };
+    case 'inventory':
+      return {
+        columns: ['Ingredient', 'Unit', 'Stock', 'Unit cost', 'Value', 'Reorder level', 'Low stock'],
+        rows: [data.items.map((i: any) => [i.name, i.unit, i.currentStock, i.unitCost, i.value, i.reorderLevel, i.isLowStock ? 'Yes' : 'No'])],
+      };
+    case 'purchases':
+      return {
+        columns: ['Supplier', 'Orders', 'Total'],
+        rows: [data.bySupplier.map((r: any) => [r.supplier, r.orders, r.total])],
+      };
+    case 'stock-audit-variance':
+      return {
+        columns: ['Completed at', 'Started by', 'Ingredient', 'System qty', 'Counted qty', 'Variance qty', 'Variance value'],
+        rows: data.audits.flatMap((audit: any) =>
+          audit.items.map((i: any) => [[
+            new Date(audit.completedAt).toLocaleDateString(),
+            audit.startedBy,
+            i.ingredientName,
+            i.systemQuantity,
+            i.countedQuantity ?? '',
+            i.varianceQuantity,
+            i.varianceValue,
+          ]])
+        ),
+      };
+    case 'gift-card-liability':
+      return {
+        columns: ['Code', 'Current balance', 'Initial balance', 'Issued', 'Expires'],
+        rows: [data.cards.map((c: any) => [c.code, c.currentBalance, c.initialBalance, new Date(c.issuedAt).toLocaleDateString(), c.expiresAt ? new Date(c.expiresAt).toLocaleDateString() : ''])],
+      };
+    case 'expenses':
+      return {
+        columns: ['Category', 'Total', 'Count'],
+        rows: [data.byCategory.map((r: any) => [r.category, r.total, r.count])],
+      };
+    case 'loyalty':
+      return {
+        columns: ['Name', 'Phone', 'Points', 'Tier'],
+        rows: [data.topCustomers.map((c: any) => [c.name, c.phone, c.loyaltyPoints, c.tier?.name ?? ''])],
+      };
+    default:
+      return null;
+  }
+}
 
 const REPORTS = [
   { key: 'sales', label: 'Sales', endpoint: '/reports/sales', dateRanged: true },
@@ -214,6 +288,14 @@ export default function ReportsPage() {
       ).data,
   });
 
+  const handleDownload = () => {
+    if (!data) return;
+    const csv = getReportCsvData(active, data);
+    if (!csv) return;
+    const dateStr = from && to ? `_${from}_${to}` : from ? `_from_${from}` : '';
+    downloadCsv(`report_${active}${dateStr}.csv`, csv.columns, csv.rows);
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -243,8 +325,14 @@ export default function ReportsPage() {
       )}
 
       <Card>
-        <CardHeader>
+        <CardHeader className="flex-row items-center justify-between space-y-0">
           <CardTitle>{report.label}</CardTitle>
+          {data && (
+            <Button size="sm" variant="outline" onClick={handleDownload}>
+              <Download className="mr-2 h-4 w-4" />
+              Download CSV
+            </Button>
+          )}
         </CardHeader>
         <CardContent>
           {isLoading ? (

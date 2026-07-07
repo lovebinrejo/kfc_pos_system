@@ -38,6 +38,9 @@ import { accountingRouter } from './modules/accounting/accounting.routes';
 import { reportsRouter } from './modules/reports/reports.routes';
 import { feedbackRouter, customerFeedbackRouter } from './modules/feedback/feedback.routes';
 import { auditLogsRouter } from './modules/audit-logs/audit-logs.routes';
+import { rolesRouter } from './modules/roles/roles.routes';
+import { dashboardRouter } from './modules/dashboard/dashboard.routes';
+import { displayRouter } from './modules/display/display.routes';
 
 export const app = express();
 
@@ -86,6 +89,9 @@ app.use('/api/accounting', accountingRouter);
 app.use('/api/reports', reportsRouter);
 app.use('/api/feedback', feedbackRouter);
 app.use('/api/audit-logs', auditLogsRouter);
+app.use('/api/roles', rolesRouter);
+app.use('/api/dashboard', dashboardRouter);
+app.use('/api/display', displayRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

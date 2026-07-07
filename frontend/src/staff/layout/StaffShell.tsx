@@ -30,6 +30,8 @@ import {
   BarChart3,
   MessageSquareText,
   ScrollText,
+  Monitor,
+  ShieldCheck,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -62,7 +64,9 @@ const navItems = [
   { to: '/staff/attendance', label: 'Attendance', icon: Clock },
   { to: '/staff/expenses', label: 'Expenses', icon: Receipt },
   { to: '/staff/accounting-ledger', label: 'Accounting Ledger', icon: BookOpenCheck },
+  { to: '/staff/terminals', label: 'Terminals', icon: Monitor },
   { to: '/staff/branches', label: 'Branches', icon: Building2 },
+  { to: '/staff/roles', label: 'Roles & Permissions', icon: ShieldCheck },
   { to: '/staff/reports', label: 'Reports', icon: BarChart3 },
   { to: '/staff/feedback', label: 'Feedback', icon: MessageSquareText },
   { to: '/staff/audit-log', label: 'Audit Log', icon: ScrollText },

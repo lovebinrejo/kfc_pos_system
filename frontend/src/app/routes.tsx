@@ -34,6 +34,9 @@ import BranchesPage from '@/staff/pages/BranchesPage';
 import ReportsPage from '@/staff/pages/ReportsPage';
 import FeedbackPage from '@/staff/pages/FeedbackPage';
 import AuditLogPage from '@/staff/pages/AuditLogPage';
+import TerminalsPage from '@/staff/pages/TerminalsPage';
+import RolesPage from '@/staff/pages/RolesPage';
+import DisplayBoardPage from '@/pages/DisplayBoardPage';
 import CustomerLoginPage from '@/customer/pages/CustomerLoginPage';
 import MenuPage from '@/customer/pages/MenuPage';
 import LoyaltyPage from '@/customer/pages/LoyaltyPage';
@@ -391,6 +394,30 @@ export function AppRoutes() {
           </RequireStaffAuth>
         }
       />
+      <Route
+        path="/staff/terminals"
+        element={
+          <RequireStaffAuth>
+            <StaffShell>
+              <RequirePermission permission={Permission.BRANCH_MANAGE}>
+                <TerminalsPage />
+              </RequirePermission>
+            </StaffShell>
+          </RequireStaffAuth>
+        }
+      />
+      <Route
+        path="/staff/roles"
+        element={
+          <RequireStaffAuth>
+            <StaffShell>
+              <RequirePermission permission={Permission.USER_MANAGE}>
+                <RolesPage />
+              </RequirePermission>
+            </StaffShell>
+          </RequireStaffAuth>
+        }
+      />
 
       <Route path="/order/login" element={<CustomerLoginPage />} />
       <Route
@@ -444,6 +471,7 @@ export function AppRoutes() {
         }
       />
 
+      <Route path="/display" element={<DisplayBoardPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
